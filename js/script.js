@@ -1,17 +1,9 @@
-/* ==========================================================================
-   Nómada Viajes - script.js
-   Conecta la página con Amadeus for Developers (vuelos, actividades, precios)
-   y maneja la interfaz: menú, filtros, modal de reserva y formularios.
-   ========================================================================== */
-
 'use strict';
 
 /* --------------------------------------------------------------------------
    1. CONFIGURACIÓN
    -------------------------------------------------------------------------- */
 const CONFIG = {
-    // ⚠️ Reemplaza con tus credenciales de https://developers.amadeus.com
-    // Para producción NO dejes el secret en el navegador: usa un backend propio.
     apiKey: "f51a36aa5ed053b18ab3713f3e2d997d",
     baseUrl: "http://api.aviationstack.com/v1",
     maxOfertasVuelos: 30,
