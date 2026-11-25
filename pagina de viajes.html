@@ -3,364 +3,393 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Buscador de vuelos, hoteles y actividades turísticas conectado con Amadeus.">
-    <title>Nómada Viajes | Buscador de Vuelos y Experiencias</title>
+
+    <meta name="description" content="Nómada Viajes: organiza viajes en grupo y consulta vuelos en tiempo real con la API de AviationStack.">
+    <meta name="keywords" content="viajes en grupo, vuelos, AviationStack, aeropuertos, turismo, rutas aéreas">
+    <meta name="robots" content="index, follow">
+    <meta name="author" content="Nómada Viajes">
+
+    <title>Nómada Viajes | Viajes en Grupo y Vuelos en Tiempo Real</title>
+
+    <meta property="og:title" content="Nómada Viajes - Viajes en Grupo y Vuelos">
+    <meta property="og:description" content="Consulta vuelos en tiempo real con AviationStack y organiza experiencias para tu grupo.">
+    <meta property="og:image" content="https://nomadaviajes.com/portada.jpg">
+    <meta property="og:url" content="https://nomadaviajes.com">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Nómada Viajes">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Nómada Viajes - Viajes en Grupo">
+    <meta name="twitter:description" content="Buscador de vuelos en tiempo real y destinos ideales para grupos.">
+    <meta name="twitter:image" content="https://nomadaviajes.com/portada.jpg">
+
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/estilos.css">
-    <script src="js/script.js" defer></script>
 </head>
 <body>
 
-    <header class="encabezado-sitio" id="encabezado-sitio">
-        <div class="contenedor contenedor-encabezado">
-            <a href="#inicio" class="logo" aria-label="Inicio Nómada Viajes">
-                <span class="texto-logo">Nómada<strong>Viajes</strong></span>
+    <header class="header" id="encabezado-sitio">
+        <div class="header__container">
+            <a href="#inicio" class="header__logo" aria-label="Inicio Nómada Viajes">
+                ✈️ Nómada <strong>Viajes</strong>
             </a>
 
-            <button class="boton-menu" id="boton-menu" aria-expanded="false" aria-controls="navegacion-principal" aria-label="Abrir menú">
-                <span class="linea-hamburguesa"></span>
-                <span class="linea-hamburguesa"></span>
-                <span class="linea-hamburguesa"></span>
-            </button>
-
-            <nav class="navegacion-principal" id="navegacion-principal">
-                <ul class="lista-navegacion">
-                    <li class="item-navegacion"><a href="#inicio" class="enlace-navegacion activo">Buscador</a></li>
-                    <li class="item-navegacion"><a href="#seccion-vuelos" class="enlace-navegacion">Vuelos</a></li>
-                    <li class="item-navegacion"><a href="#seccion-actividades" class="enlace-navegacion">Actividades</a></li>
-                    <li class="item-navegacion"><a href="#paquetes" class="enlace-navegacion">Beneficios</a></li>
-                    <li class="item-navegacion"><a href="#contacto" class="enlace-navegacion boton-navegacion">Contacto</a></li>
+            <nav class="nav" id="navegacion-principal">
+                <ul class="nav__list">
+                    <li class="nav__item"><a href="#inicio" class="nav__link nav__link--active">Buscador</a></li>
+                    <li class="nav__item"><a href="#seccion-vuelos" class="nav__link">Vuelos</a></li>
+                    <li class="nav__item"><a href="#seccion-actividades" class="nav__link">Destinos Grupales</a></li>
+                    <li class="nav__item"><a href="#beneficios" class="nav__link">Beneficios</a></li>
+                    <li class="nav__item"><a href="#contacto" class="nav__link">Contacto</a></li>
                 </ul>
             </nav>
+
+            <div class="header__actions">
+                <button type="button" class="header__toggle" id="theme-toggle" aria-label="Cambiar tema">🌙</button>
+                <button type="button" class="header__menu-btn" id="boton-menu" aria-label="Abrir menú">☰</button>
+            </div>
         </div>
     </header>
 
-    <main>
+    <main class="main">
 
-        <section class="seccion-portada" id="inicio">
-            <div class="contenedor contenido-portada">
-                <span class="insignia-portada"> Tarifas en tiempo real</span>
-                <h1 class="titulo-portada">Encuentra vuelos y experiencias al mejor precio</h1>
-                <p class="subtitulo-portada">Consulta disponibilidad real de aerolíneas, rutas internacionales y tours en tu ciudad de destino.</p>
+        <section class="hero" id="inicio">
+            <div class="hero__container">
+                <span class="hero__badge">Rutas y estados de vuelo en tiempo real</span>
+                <h1 class="hero__title">Organiza tu próximo viaje en grupo</h1>
+                <p class="hero__subtitle">Consulta vuelos activos y programados mediante AviationStack y coordina experiencias para todo tu equipo, familia o amigos.</p>
 
-                <form class="barra-busqueda" id="formulario-amadeus">
-                    <div class="fila-busqueda">
-                        <div class="grupo-busqueda">
-                            <label for="codigo-origen">Origen (IATA)</label>
-                            <input type="text" id="codigo-origen" name="originLocationCode" list="lista-aeropuertos" placeholder="Ej. LPB, VVI, CBB" maxlength="3" required>
+                <form action="#" method="GET" class="search-form" id="formulario-aviationstack">
+                    <div class="search-form__row">
+                        <div class="form-group">
+                            <label for="codigo-origen">Origen (Código IATA):</label>
+                            <input
+                                type="text"
+                                id="codigo-origen"
+                                name="dep_iata"
+                                placeholder="Ej. LPB, VVI, CBB"
+                                minlength="3"
+                                maxlength="3"
+                                pattern="[A-Za-z]{3}"
+                                required>
                         </div>
 
-                        <div class="grupo-busqueda">
-                            <label for="codigo-destino">Destino (IATA)</label>
-                            <input type="text" id="codigo-destino" name="destinationLocationCode" list="lista-aeropuertos" placeholder="Ej. CUZ, MIA, MAD" maxlength="3" required>
+                        <div class="form-group">
+                            <label for="codigo-destino">Destino (Código IATA):</label>
+                            <input
+                                type="text"
+                                id="codigo-destino"
+                                name="arr_iata"
+                                placeholder="Ej. LIM, MIA, MAD"
+                                minlength="3"
+                                maxlength="3"
+                                pattern="[A-Za-z]{3}"
+                                required>
                         </div>
 
-                        <datalist id="lista-aeropuertos">
-                            <option value="LPB">La Paz - El Alto (LPB)</option>
-                            <option value="VVI">Santa Cruz - Viru Viru (VVI)</option>
-                            <option value="CBB">Cochabamba - Jorge Wilstermann (CBB)</option>
-                            <option value="SRE">Sucre - Alcantarí (SRE)</option>
-                            <option value="UYU">Uyuni - Joya Andina (UYU)</option>
-                            <option value="LIM">Lima - Jorge Chávez (LIM)</option>
-                            <option value="CUZ">Cusco - Velasco Astete (CUZ)</option>
-                            <option value="BOG">Bogotá - El Dorado (BOG)</option>
-                            <option value="EZE">Buenos Aires - Ezeiza (EZE)</option>
-                            <option value="GRU">São Paulo - Guarulhos (GRU)</option>
-                            <option value="MIA">Miami International (MIA)</option>
-                            <option value="MAD">Madrid - Barajas (MAD)</option>
-                        </datalist>
-
-                        <div class="grupo-busqueda">
-                            <label for="fecha-salida">Fecha de ida</label>
-                            <input type="date" id="fecha-salida" name="departureDate" required>
+                        <div class="form-group">
+                            <label for="aeropuertos-sugeridos">Rutas rápidas:</label>
+                            <select id="aeropuertos-sugeridos" name="ruta_rapida">
+                                <option value="" selected>-- Elegir sugerencia --</option>
+                                <option value="LPB-VVI">La Paz (LPB) a Santa Cruz (VVI)</option>
+                                <option value="LPB-LIM">La Paz (LPB) a Lima (LIM)</option>
+                                <option value="VVI-MIA">Santa Cruz (VVI) a Miami (MIA)</option>
+                                <option value="VVI-MAD">Santa Cruz (VVI) a Madrid (MAD)</option>
+                                <option value="LPB-EZE">La Paz (LPB) a Buenos Aires (EZE)</option>
+                            </select>
                         </div>
 
-                        <div class="grupo-busqueda">
-                            <label for="fecha-regreso">Fecha de vuelta (Opcional)</label>
-                            <input type="date" id="fecha-regreso" name="returnDate">
+                        <div class="form-group">
+                            <label for="fecha-vuelo">Fecha estimada del viaje:</label>
+                            <input type="date" id="fecha-vuelo" name="flight_date" required>
                         </div>
                     </div>
 
-                    <div class="fila-busqueda fila-opciones">
-                        <div class="grupo-busqueda">
-                            <label for="cantidad-adultos">Adultos</label>
-                            <input type="number" id="cantidad-adultos" name="adults" min="1" max="9" value="1" required>
+                    <div class="search-form__row">
+                        <div class="form-group">
+                            <label for="cantidad-viajeros">Integrantes del grupo:</label>
+                            <input type="number" id="cantidad-viajeros" name="viajeros" min="2" max="50" value="4" required>
                         </div>
 
-                        <div class="grupo-busqueda">
-                            <label for="clase-cabina">Clase</label>
-                            <select id="clase-cabina" name="travelClass">
-                                <option value="ECONOMY" selected>Económica</option>
-                                <option value="PREMIUM_ECONOMY">Económica Premium</option>
-                                <option value="BUSINESS">Ejecutiva (Business)</option>
-                                <option value="FIRST">Primera Clase</option>
+                        <div class="form-group">
+                            <label for="estado-vuelo">Estado del vuelo (API):</label>
+                            <select id="estado-vuelo" name="flight_status">
+                                <option value="" selected>Todos los estados</option>
+                                <option value="scheduled">Programado</option>
+                                <option value="active">En vuelo</option>
+                                <option value="landed">Aterrizado</option>
+                                <option value="cancelled">Cancelado</option>
                             </select>
                         </div>
 
-                        <div class="grupo-busqueda">
-                            <label for="codigo-moneda">Moneda</label>
-                            <select id="codigo-moneda" name="currencyCode">
-                                <option value="USD" selected>USD - Dólar</option>
-                                <option value="BOB">BOB - Boliviano</option>
-                                <option value="EUR">EUR - Euro</option>
-                            </select>
+                        <div class="form-group">
+                            <label for="codigo-aerolinea">Aerolínea (Opcional):</label>
+                            <input
+                                type="text"
+                                id="codigo-aerolinea"
+                                name="airline_name"
+                                placeholder="Ej. BoA, LATAM, Avianca"
+                                minlength="2"
+                                maxlength="30">
                         </div>
 
-                        <div class="grupo-busqueda grupo-checkbox">
-                            <label for="vuelo-directo">
-                                <input type="checkbox" id="vuelo-directo" name="nonStop" value="true">
-                                Solo vuelos directos
-                            </label>
+                        <div class="form-group form-group--checkbox">
+                            <input type="checkbox" id="solo-activos" name="solo_activos" value="true">
+                            <label for="solo-activos">Priorizar vuelos disponibles hoy</label>
                         </div>
 
-                        <button type="submit" class="boton boton-primario" id="boton-buscar-vuelos">Buscar Vuelos</button>
+                        <div class="form-group">
+                            <input type="submit" class="btn btn--primary" id="boton-buscar-vuelos" value="🔍 Buscar Vuelos">
+                            <button type="button" class="btn btn--secondary" id="limpiar-busqueda">✖ Limpiar</button>
+                        </div>
                     </div>
                 </form>
             </div>
         </section>
 
-        <section class="seccion-vuelos espaciado-seccion" id="seccion-vuelos">
-            <div class="contenedor">
-                <header class="encabezado-seccion">
-                    <h2 class="titulo-seccion">Ofertas de Vuelos Disponibles</h2>
-                    <p class="descripcion-seccion" id="resumen-busqueda-vuelos">Ingresa un origen, destino y fecha para consultar tarifas en tiempo real.</p>
-                </header>
+        <section class="flights-section" id="seccion-vuelos">
+            <div class="section__header">
+                <h2 class="section__title" id="titulo-resultados-vuelos">Vuelos en Tiempo Real</h2>
+                <p class="section__subtitle" id="resumen-busqueda-vuelos">Ingresa un código IATA de origen y destino para consultar vuelos con AviationStack.</p>
+                <p class="section__count" id="contador-vuelos"></p>
+            </div>
 
-                <div class="controles-filtro" id="filtros-vuelos" role="group" aria-label="Ordenar vuelos">
-                    <button type="button" class="boton-filtro activo" data-orden="precio">Más baratos</button>
-                    <button type="button" class="boton-filtro" data-orden="duracion">Más rápidos</button>
-                    <button type="button" class="boton-filtro" data-orden="directos">Sin escalas</button>
-                </div>
+            <div class="filters" id="filtros-vuelos">
+                <button type="button" class="filters__btn filters__btn--active" data-estado="todos">Todos</button>
+                <button type="button" class="filters__btn" data-estado="scheduled">Programados</button>
+                <button type="button" class="filters__btn" data-estado="active">En vuelo</button>
+                <button type="button" class="filters__btn" data-estado="landed">Aterrizados</button>
+            </div>
 
-                <div class="estado-carga" id="estado-carga-vuelos" hidden aria-live="polite">
-                    <div class="spinner-carga"></div>
-                    <p class="texto-carga">Consultando disponibilidad con las aerolíneas...</p>
-                </div>
+            <div class="loading" id="loading-vuelos" style="display: none;">
+                <div class="loading__spinner"></div>
+                <p class="loading__text">Consultando vuelos en AviationStack...</p>
+            </div>
 
-                <div class="estado-error" id="error-api-vuelos" hidden>
-                    <p class="texto-error" id="mensaje-error-vuelos">Ocurrió un error al conectar con el servidor de vuelos.</p>
-                    <button type="button" class="boton boton-secundario" id="boton-reintentar-vuelos">Reintentar búsqueda</button>
-                </div>
+            <div class="error" id="error-vuelos" style="display: none;">
+                <p class="error__icon">⚠️</p>
+                <p class="error__message" id="mensaje-error-vuelos">Ocurrió un error al conectar con la API de AviationStack.</p>
+                <button type="button" class="error__retry" id="reintentar-vuelos">🔄 Intentar de nuevo</button>
+            </div>
 
-                <div class="estado-vacio" id="sin-resultados-vuelos" hidden>
-                    <p class="texto-vacio">No encontramos vuelos para esa ruta y fecha. Prueba cambiando los parámetros.</p>
-                </div>
+            <div class="empty-state" id="sin-resultados-vuelos" style="display: none;">
+                <p>No se encontraron vuelos para esa ruta. Intenta con otros códigos IATA.</p>
+            </div>
 
-                <div class="lista-vuelos" id="contenedor-ofertas-vuelos" aria-live="polite"></div>
+            <div class="flights__grid" id="contenedor-vuelos"></div>
+
+            <section class="pagination" id="paginacion-vuelos">
+                <button type="button" class="pagination__btn" id="prev-page" disabled>← Anterior</button>
+                <span class="pagination__info" id="page-info">Página 1</span>
+                <button type="button" class="pagination__btn" id="next-page">Siguiente →</button>
+            </section>
+        </section>
+
+        <section class="activities-section" id="seccion-actividades">
+            <div class="section__header">
+                <h2 class="section__title">Experiencias y Destinos para Grupos</h2>
+                <p class="section__subtitle">Actividades recomendadas al llegar a tu destino para grupos de estudio, amigos o empresas.</p>
+            </div>
+
+            <div class="filters" id="filtros-ciudades">
+                <button type="button" class="filters__btn filters__btn--active" data-ciudad="La Paz">La Paz</button>
+                <button type="button" class="filters__btn" data-ciudad="Cusco">Cusco</button>
+                <button type="button" class="filters__btn" data-ciudad="Río de Janeiro">Río de Janeiro</button>
+                <button type="button" class="filters__btn" data-ciudad="Madrid">Madrid</button>
+            </div>
+
+            <div class="loading" id="loading-actividades" style="display: none;">
+                <div class="loading__spinner"></div>
+                <p class="loading__text">Cargando actividades grupales...</p>
+            </div>
+
+            <div class="error" id="error-actividades" style="display: none;">
+                <p class="error__message">No pudimos cargar las actividades de esta ciudad.</p>
+            </div>
+
+            <div class="activities__grid" id="grilla-actividades">
+                <article class="activity-card" itemscope itemtype="https://schema.org/TouristTrip">
+                    <img src="img/la-paz-grupo.jpg" alt="Recorrido grupal en teleférico por La Paz" itemprop="image">
+                    <h3 itemprop="name">Tour Urbano en Teleférico para Grupos</h3>
+                    <p itemprop="description">Recorrido guiado por las líneas más emblemáticas de La Paz para grupos desde 4 personas.</p>
+                    <span itemprop="touristType">Ideal para grupos de amigos y universitarios</span>
+                </article>
             </div>
         </section>
 
-        <section class="seccion-destinos espaciado-seccion" id="seccion-actividades">
-            <div class="contenedor">
-                <header class="encabezado-seccion">
-                    <h2 class="titulo-seccion">Tours y Actividades en el Destino</h2>
-                    <p class="descripcion-seccion">Experiencias, excursiones y puntos de interés recomendados para tu viaje.</p>
-                </header>
-
-                <div class="controles-filtro" id="filtros-ciudades" role="group" aria-label="Explorar actividades por ciudad">
-                    <button type="button" class="boton-filtro activo" data-lat="-16.5000" data-lon="-68.1500" data-ciudad="La Paz">La Paz</button>
-                    <button type="button" class="boton-filtro" data-lat="-13.5319" data-lon="-71.9675" data-ciudad="Cusco">Cusco</button>
-                    <button type="button" class="boton-filtro" data-lat="-22.9068" data-lon="-43.1729" data-ciudad="Río de Janeiro">Río de Janeiro</button>
-                    <button type="button" class="boton-filtro" data-lat="40.4168" data-lon="-3.7038" data-ciudad="Madrid">Madrid</button>
-                </div>
-
-                <div class="estado-carga" id="estado-carga-actividades" hidden aria-live="polite">
-                    <div class="spinner-carga"></div>
-                    <p class="texto-carga">Cargando actividades turísticas...</p>
-                </div>
-
-                <div class="estado-error" id="error-api-actividades" hidden>
-                    <p class="texto-error">No pudimos obtener las actividades de esta ciudad.</p>
-                </div>
-
-                <div class="grilla-destinos" id="grilla-actividades" aria-live="polite"></div>
+        <section class="benefits-section" id="beneficios">
+            <div class="section__header">
+                <h2 class="section__title">¿Por qué organizar tu viaje en grupo con nosotros?</h2>
+                <p class="section__subtitle">Herramientas pensadas para coordinar vuelos y logística sin complicaciones.</p>
             </div>
+
+            <div class="benefits__grid">
+                <article class="benefit-card">
+                    <div class="benefit-card__icon">✈️</div>
+                    <h3 class="benefit-card__title">Seguimiento con AviationStack</h3>
+                    <p class="benefit-card__text">Consulta horarios de salida, llegada, puertas de embarque y estado real de cada vuelo.</p>
+                </article>
+
+                <article class="benefit-card">
+                    <div class="benefit-card__icon">👥</div>
+                    <h3 class="benefit-card__title">Coordinación Grupal</h3>
+                    <p class="benefit-card__text">Centraliza el número de viajeros, fechas y pre-reservas en una sola plataforma.</p>
+                </article>
+
+                <article class="benefit-card">
+                    <div class="benefit-card__icon">🛡️</div>
+                    <h3 class="benefit-card__title">Asistencia 24/7</h3>
+                    <p class="benefit-card__text">Acompañamiento ante retrasos, cambios de itinerario o conexiones internacionales.</p>
+                </article>
+            </div>
+
+            <aside class="tips-aside">
+                <h4>Consejos rápidos para viajes en grupo</h4>
+                <ul>
+                    <li>Verifica los códigos IATA de 3 letras antes de buscar (ej. LPB para La Paz, VVI para Santa Cruz).</li>
+                    <li>Revisa el estado del vuelo 3 horas antes de salir al aeropuerto.</li>
+                    <li>Para grupos de más de 10 personas, solicita una cotización personalizada abajo.</li>
+                </ul>
+            </aside>
         </section>
 
-        <section class="seccion-beneficios espaciado-seccion" id="paquetes">
-            <div class="contenedor">
-                <header class="encabezado-seccion">
-                    <h2 class="titulo-seccion">¿Por qué reservar con nosotros?</h2>
-                    <p class="descripcion-seccion">Conectamos directamente con sistemas globales de distribución aérea y turística.</p>
-                </header>
+        <section class="contact-section" id="contacto">
+            <div class="contact__container">
+                <div class="contact__info" itemscope itemtype="https://schema.org/TravelAgency">
+                    <h2 class="section__title">Cotiza tu viaje en grupo</h2>
+                    <p itemprop="description">Déjanos tus datos para armar un itinerario a medida para tu grupo.</p>
 
-                <div class="grilla-beneficios">
-                    <article class="item-beneficio">
-                        <div class="icono-beneficio" aria-hidden="true">✈️</div>
-                        <h3 class="titulo-beneficio">Disponibilidad GDS Real</h3>
-                        <p class="texto-beneficio">Horarios, escalas, asientos disponibles y tarifas actualizadas al segundo.</p>
-                    </article>
-
-                    <article class="item-beneficio">
-                        <div class="icono-beneficio" aria-hidden="true">🗺️</div>
-                        <h3 class="titulo-beneficio">Tours Verificados</h3>
-                        <p class="texto-beneficio">Actividades geolocalizadas en cada destino con calificación y reserva directa.</p>
-                    </article>
-
-                    <article class="item-beneficio">
-                        <div class="icono-beneficio" aria-hidden="true">🛡️</div>
-                        <h3 class="titulo-beneficio">Asistencia 24/7</h3>
-                        <p class="texto-beneficio">Soporte en tiempo real ante cambios de itinerario, conexiones o equipaje.</p>
-                    </article>
-                </div>
-            </div>
-        </section>
-
-        <section class="seccion-contacto espaciado-seccion" id="contacto">
-            <div class="contenedor contenedor-contacto">
-                <div class="info-contacto">
-                    <h2 class="titulo-seccion">¿Buscas un itinerario multidestino?</h2>
-                    <p>Déjanos tus datos si necesitas cotizar vuelos grupales o paquetes corporativos.</p>
-                    <ul class="detalles-contacto">
-                        <li><strong>Teléfono:</strong> +591 2 2445566</li>
-                        <li><strong>Email:</strong> reservas@nomadaviajes.com</li>
-                        <li><strong>Oficina:</strong> Av. Montenegro, Zona Sur</li>
+                    <ul class="contact__details">
+                        <li><strong>Agencia:</strong> <span itemprop="name">Nómada Viajes</span></li>
+                        <li><strong>Teléfono:</strong> <span itemprop="telephone">+591 2 2445566</span></li>
+                        <li><strong>Email:</strong> <span itemprop="email">reservas@nomadaviajes.com</span></li>
+                        <li><strong>Oficina:</strong> <span itemprop="address">Av. Montenegro, Zona Sur, La Paz</span></li>
                     </ul>
+
+                    <iframe
+                        src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d30600.54623931701!2d-68.15010002568354!3d-16.522650199999994!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1ses!2sbo!4v1786146800777!5m2!1ses!2sbo"
+                        width="100%"
+                        height="250"
+                        style="border:0;"
+                        allowfullscreen=""
+                        loading="lazy"
+                        referrerpolicy="strict-origin-when-cross-origin">
+                        <p>Tu navegador no soporta iframes.</p>
+                    </iframe>
                 </div>
 
-                <form class="formulario-contacto" id="formulario-contacto" novalidate>
-                    <div class="grupo-formulario">
-                        <label for="contacto-nombre">Nombre completo</label>
-                        <input type="text" id="contacto-nombre" name="nombre" placeholder="Tu nombre" required>
-                        <small class="mensaje-error" id="error-nombre"></small>
+                <form action="#" method="POST" class="contact__form" id="formulario-contacto">
+                    <div class="form-group">
+                        <label for="contacto-nombre">Nombre completo:</label>
+                        <input type="text" id="contacto-nombre" name="nombre" placeholder="Tu nombre" required minlength="3">
                     </div>
 
-                    <div class="grupo-formulario">
-                        <label for="contacto-correo">Correo electrónico</label>
+                    <div class="form-group">
+                        <label for="contacto-correo">Correo electrónico:</label>
                         <input type="email" id="contacto-correo" name="correo" placeholder="tucorreo@ejemplo.com" required>
-                        <small class="mensaje-error" id="error-correo"></small>
                     </div>
 
-                    <div class="grupo-formulario">
-                        <label for="contacto-mensaje">Detalles del viaje</label>
-                        <textarea id="contacto-mensaje" name="mensaje" rows="4" placeholder="Indica códigos de ciudad, fechas aproximadas y número de viajeros..."></textarea>
+                    <div class="form-group">
+                        <label>Tipo de grupo:</label>
+                        <input type="radio" id="grupo-amigos" name="tipo_grupo" value="amigos" checked>
+                        <label for="grupo-amigos">Amigos</label>
+                        <input type="radio" id="grupo-familia" name="tipo_grupo" value="familia">
+                        <label for="grupo-familia">Familia</label>
+                        <input type="radio" id="grupo-estudio" name="tipo_grupo" value="estudio">
+                        <label for="grupo-estudio">Estudio / Corporativo</label>
                     </div>
 
-                    <button type="submit" class="boton boton-primario boton-bloque" id="boton-enviar-cotizacion">Solicitar Asesoría</button>
-                    <p class="estado-formulario" id="estado-formulario" aria-live="polite"></p>
+                    <div class="form-group">
+                        <label for="contacto-mensaje">Detalles del viaje:</label>
+                        <textarea
+                            id="contacto-mensaje"
+                            name="mensaje"
+                            rows="4"
+                            placeholder="Indica destino, fechas aproximadas y cantidad de personas..."
+                            required
+                            minlength="10"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <input type="checkbox" id="terminos" name="terminos" required>
+                        <label for="terminos">Acepto los términos y condiciones de reserva grupal</label>
+                    </div>
+
+                    <div class="form-group">
+                        <input type="submit" class="btn btn--primary" id="boton-enviar-cotizacion" value="Solicitar Asesoría">
+                    </div>
+                    <p class="form__status" id="estado-formulario"></p>
                 </form>
             </div>
         </section>
 
     </main>
 
-    <dialog class="modal-reserva" id="modal-reserva">
-        <div class="contenido-modal">
-            <header class="encabezado-modal">
-                <h3 class="titulo-modal">Pre-reserva: <span id="resumen-seleccion-modal"></span></h3>
-                <button type="button" class="cerrar-modal" id="cerrar-modal" aria-label="Cerrar ventana">&times;</button>
-            </header>
-            <form id="formulario-reserva" class="formulario-modal">
-                <input type="hidden" id="reserva-id-oferta" name="id_oferta">
-                <input type="hidden" id="reserva-precio-total" name="precio_total">
-
-                <div class="grupo-formulario">
-                    <label for="reserva-nombre">Nombres (como figura en el pasaporte)</label>
-                    <input type="text" id="reserva-nombre" name="nombre_pasajero" required>
-                </div>
-
-                <div class="grupo-formulario">
-                    <label for="reserva-apellido">Apellidos</label>
-                    <input type="text" id="reserva-apellido" name="apellido_pasajero" required>
-                </div>
-
-                <div class="grupo-formulario">
-                    <label for="reserva-documento">Documento / Pasaporte</label>
-                    <input type="text" id="reserva-documento" name="documento_identidad" required>
-                </div>
-
-                <div class="grupo-formulario">
-                    <label for="reserva-correo">Correo electrónico</label>
-                    <input type="email" id="reserva-correo" name="correo_pasajero" required>
-                </div>
-
-                <div class="acciones-modal">
-                    <button type="button" class="boton boton-secundario" id="cancelar-modal">Cancelar</button>
-                    <button type="submit" class="boton boton-primario" id="boton-confirmar-reserva">Confirmar Reserva</button>
-                </div>
-                <p class="estado-formulario" id="estado-reserva" aria-live="polite"></p>
-            </form>
-        </div>
-    </dialog>
-
-    <footer class="pie-sitio">
-        <div class="contenedor contenedor-pie">
-            <div class="marca-pie">
-                <span class="texto-logo">Nómada<strong>Viajes</strong></span>
-                <p>Datos impulsados por Amadeus for Developers.</p>
+    <footer class="footer">
+        <div class="footer__container">
+            <div class="footer__brand">
+                <span>Nómada <strong>Viajes</strong></span>
+                <p>Información de vuelos impulsada por la API de AviationStack.</p>
             </div>
 
-            <div class="enlaces-pie">
-                <h4>Enlaces rápidos</h4>
-                <ul>
-                    <li><a href="#inicio">Buscador</a></li>
-                    <li><a href="#seccion-vuelos">Vuelos</a></li>
-                    <li><a href="#seccion-actividades">Actividades</a></li>
-                    <li><a href="#contacto">Contacto</a></li>
-                </ul>
-            </div>
+            <nav class="footer__nav">
+                <a href="#inicio">Buscador</a>
+                <a href="#seccion-vuelos">Vuelos</a>
+                <a href="#seccion-actividades">Destinos Grupales</a>
+                <a href="#contacto">Contacto</a>
+            </nav>
 
-            <div class="legal-pie">
-                <p>&copy; 2026 Nómada Viajes. Todos los derechos reservados.</p>
-            </div>
+            <p>&copy; 2026 Nómada Viajes. Todos los derechos reservados.</p>
         </div>
     </footer>
 
-    <template id="plantilla-oferta-vuelo">
-        <article class="tarjeta-vuelo" data-id-oferta="">
-            <div class="encabezado-vuelo">
-                <span class="aerolinea-vuelo"></span>
-                <span class="clase-vuelo"></span>
-                <span class="asientos-disponibles"></span>
-            </div>
+    <div class="modal" id="modal-reserva" style="display: none;">
+        <div class="modal__overlay" id="modal-overlay"></div>
+        <div class="modal__content">
+            <button type="button" class="modal__close" id="modal-close" aria-label="Cerrar ventana">✖</button>
+            <div class="modal__body" id="modal-body">
+                <h3 class="modal__title">Pre-reserva de grupo: <span id="resumen-seleccion-modal"></span></h3>
 
-            <div class="cuerpo-vuelo">
-                <div class="bloque-horario salida-vuelo">
-                    <strong class="hora-salida"></strong>
-                    <span class="iata-origen"></span>
-                </div>
+                <form action="#" method="POST" id="formulario-reserva" class="modal__form">
+                    <input type="hidden" id="reserva-numero-vuelo" name="numero_vuelo">
 
-                <div class="linea-trayecto">
-                    <span class="duracion-vuelo"></span>
-                    <div class="grafico-linea"></div>
-                    <span class="escalas-vuelo"></span>
-                </div>
-
-                <div class="bloque-horario llegada-vuelo">
-                    <strong class="hora-llegada"></strong>
-                    <span class="iata-destino"></span>
-                </div>
-            </div>
-
-            <div class="pie-vuelo">
-                <div class="precio-vuelo">
-                    <span class="etiqueta-precio">Total final</span>
-                    <strong class="monto-precio"></strong>
-                    <span class="moneda-precio"></span>
-                </div>
-                <button type="button" class="boton boton-primario boton-seleccionar-vuelo" data-id-oferta="" data-resumen="">Seleccionar</button>
-            </div>
-        </article>
-    </template>
-
-    <template id="plantilla-tarjeta-actividad">
-        <article class="tarjeta-destino" data-id-actividad="">
-            <figure class="contenedor-imagen-tarjeta">
-                <img src="" alt="" class="imagen-tarjeta" loading="lazy">
-                <span class="calificacion-tarjeta"></span>
-            </figure>
-            <div class="cuerpo-tarjeta">
-                <h3 class="titulo-tarjeta"></h3>
-                <p class="texto-tarjeta"></p>
-                <div class="pie-tarjeta">
-                    <div class="precio-tarjeta">
-                        <span class="etiqueta-precio">Desde</span>
-                        <strong class="valor-precio"></strong>
+                    <div class="form-group">
+                        <label for="reserva-nombre">Nombres del coordinador:</label>
+                        <input type="text" id="reserva-nombre" name="nombre_pasajero" required minlength="3">
                     </div>
-                    <a href="#" target="_blank" rel="noopener noreferrer" class="boton boton-borde enlace-reserva-actividad">Ver Detalles</a>
-                </div>
-            </div>
-        </article>
-    </template>
 
+                    <div class="form-group">
+                        <label for="reserva-apellido">Apellidos:</label>
+                        <input type="text" id="reserva-apellido" name="apellido_pasajero" required minlength="3">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="reserva-documento">Carnet / Pasaporte:</label>
+                        <input type="text" id="reserva-documento" name="documento_identidad" required minlength="5">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="reserva-correo">Correo electrónico:</label>
+                        <input type="email" id="reserva-correo" name="correo_pasajero" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="reserva-personas">Cantidad de pasajeros:</label>
+                        <input type="number" id="reserva-personas" name="cantidad_pasajeros" min="2" max="50" value="4" required>
+                    </div>
+
+                    <div class="modal__actions">
+                        <button type="button" class="btn btn--secondary" id="cancelar-modal">Cancelar</button>
+                        <input type="submit" class="btn btn--primary" id="boton-confirmar-reserva" value="Confirmar Pre-reserva">
+                    </div>
+                    <p class="form__status" id="estado-reserva"></p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script src="js/script.js"></script>
 </body>
 </html>
