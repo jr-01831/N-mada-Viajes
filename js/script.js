@@ -1,22 +1,22 @@
 'use strict';
 
-/* --------------------------------------------------------------------------
-   1. CONFIGURACIÓN
-   -------------------------------------------------------------------------- */
+// 1. CONFIGURACIÓN
 const CONFIG = {
     apiKey: "f51a36aa5ed053b18ab3713f3e2d997d",
     baseUrl: "http://api.aviationstack.com/v1",
-    maxOfertasVuelos: 30,
-    maxActividades: 12,
-    radioActividadesKm: 20,
-    claveReservas: 'nomada_prereservas'
+    resultadosPorPagina: 6,
+    limiteApi: 30,
+    claveReservas: 'nomada_prereservas',
+    claveTema: 'nomada_tema'
 };
 
-const NOMBRES_CABINA = {
-    ECONOMY: 'Económica',
-    PREMIUM_ECONOMY: 'Económica Premium',
-    BUSINESS: 'Ejecutiva',
-    FIRST: 'Primera Clase'
+const ESTADOS_VUELO = {
+    scheduled: 'Programado',
+    active: 'En vuelo',
+    landed: 'Aterrizado',
+    cancelled: 'Cancelado',
+    incident: 'Incidencia',
+    diverted: 'Desviado'
 };
 
 const IMAGEN_RESPALDO =
@@ -28,9 +28,7 @@ const IMAGEN_RESPALDO =
         'text-anchor="middle" dominant-baseline="middle">Sin imagen</text></svg>'
     );
 
-/* --------------------------------------------------------------------------
-   2. UTILIDADES
-   -------------------------------------------------------------------------- */
+// 2. UTILIDADES
 const $ = (selector, contexto = document) => contexto.querySelector(selector);
 const $$ = (selector, contexto = document) => [...contexto.querySelectorAll(selector)];
 
@@ -42,15 +40,6 @@ function fechaLocalISO(fecha = new Date()) {
     const mes = String(fecha.getMonth() + 1).padStart(2, '0');
     const dia = String(fecha.getDate()).padStart(2, '0');
     return `${anio}-${mes}-${dia}`;
-}
-
-function formatearPrecio(valor) {
-    const numero = Number(valor);
-    if (Number.isNaN(numero)) return valor;
-    return new Intl.NumberFormat('es-BO', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-    }).format(numero);
 }
 
 function capitalizar(texto = '') {
@@ -66,36 +55,14 @@ function truncar(texto, limite) {
     return texto.length > limite ? `${texto.slice(0, limite).trimEnd()}…` : texto;
 }
 
-/** Convierte una duración ISO 8601 (PT2H30M, P1DT3H) a minutos. */
-function duracionAMinutos(iso = '') {
-    const coincidencia = iso.match(/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/);
-    if (!coincidencia) return 0;
-    const [, dias = 0, horas = 0, minutos = 0] = coincidencia;
-    return Number(dias) * 1440 + Number(horas) * 60 + Number(minutos);
-}
-
-function formatearDuracion(iso) {
-    const total = duracionAMinutos(iso);
-    const horas = Math.floor(total / 60);
-    const minutos = total % 60;
-    return `${horas}h ${String(minutos).padStart(2, '0')}m`;
-}
-
-/** Extrae "HH:MM" de un datetime ISO sin aplicar zona horaria del navegador. */
 function extraerHora(fechaIso = '') {
+    if (!fechaIso || fechaIso.length < 16) return '--:--';
     return fechaIso.slice(11, 16);
 }
 
-/** Días de diferencia entre dos fechas ISO (para mostrar "+1" en vuelos nocturnos). */
-function diferenciaDias(salidaIso = '', llegadaIso = '') {
-    const salida = Date.parse(`${salidaIso.slice(0, 10)}T00:00:00Z`);
-    const llegada = Date.parse(`${llegadaIso.slice(0, 10)}T00:00:00Z`);
-    if (Number.isNaN(salida) || Number.isNaN(llegada)) return 0;
-    return Math.max(0, Math.round((llegada - salida) / 86400000));
-}
-
-function mostrar(elemento, visible) {
-    if (elemento) elemento.hidden = !visible;
+function mostrarBloque(elemento, visible) {
+    if (!elemento) return;
+    elemento.style.display = visible ? '' : 'none';
 }
 
 function mostrarMensaje(elemento, texto, tipo = '') {
@@ -105,9 +72,20 @@ function mostrarMensaje(elemento, texto, tipo = '') {
     if (tipo) elemento.classList.add(tipo);
 }
 
-/* --------------------------------------------------------------------------
-   3. CLIENTE AVIATIONSTACK (validación de clave y manejo de errores)
-   -------------------------------------------------------------------------- */
+let temporizadorNotificacion = null;
+
+function notificar(mensaje) {
+    const aviso = $('#notification');
+    if (!aviso) return;
+    aviso.textContent = mensaje;
+    aviso.classList.add('visible', 'notification--visible');
+    clearTimeout(temporizadorNotificacion);
+    temporizadorNotificacion = setTimeout(() => {
+        aviso.classList.remove('visible', 'notification--visible');
+    }, 3000);
+}
+
+// 3. CLIENTE AVIATIONSTACK
 function credencialesConfiguradas() {
     return CONFIG.apiKey && CONFIG.apiKey !== 'PEGA_AQUI_TU_ACCESS_KEY_DE_AVIATIONSTACK';
 }
@@ -119,30 +97,51 @@ async function extraerMensajeError(respuesta) {
             return cuerpo.error.info || cuerpo.error.message || `Error ${respuesta.status}`;
         }
     } catch (_) {
-        /* el cuerpo no era JSON */
     }
     return `Error ${respuesta.status} al consultar Aviationstack.`;
 }
 
-/* --------------------------------------------------------------------------
-   4. NAVEGACIÓN: encabezado, menú móvil y enlace activo
-   -------------------------------------------------------------------------- */
+// 4. NAVEGACIÓN Y TEMA
 function iniciarNavegacion() {
     const encabezado = $('#encabezado-sitio');
     const botonMenu = $('#boton-menu');
     const navegacion = $('#navegacion-principal');
-    const enlaces = $$('.enlace-navegacion');
+    const enlaces = $$('.nav__link');
+    const botonTema = $('#theme-toggle');
 
-    // Sombra del encabezado al hacer scroll
+    const aplicarTema = (oscuro) => {
+        document.body.classList.toggle('dark-theme', oscuro);
+        document.documentElement.dataset.theme = oscuro ? 'dark' : 'light';
+        if (botonTema) {
+            botonTema.textContent = oscuro ? '☀️' : '🌙';
+            botonTema.setAttribute('aria-label', oscuro ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro');
+        }
+        try {
+            localStorage.setItem(CONFIG.claveTema, oscuro ? 'dark' : 'light');
+        } catch (_) {
+        }
+    };
+
+    try {
+        aplicarTema(localStorage.getItem(CONFIG.claveTema) === 'dark');
+    } catch (_) {
+        aplicarTema(false);
+    }
+
+    if (botonTema) {
+        botonTema.addEventListener('click', () => {
+            aplicarTema(!document.body.classList.contains('dark-theme'));
+        });
+    }
+
     const actualizarEncabezado = () => {
         encabezado.classList.toggle('scrolled', window.scrollY > 10);
     };
     actualizarEncabezado();
     window.addEventListener('scroll', actualizarEncabezado, { passive: true });
 
-    // Menú hamburguesa
     const alternarMenu = (abrir) => {
-        navegacion.classList.toggle('abierta', abrir);
+        navegacion.classList.toggle('nav--open', abrir);
         botonMenu.setAttribute('aria-expanded', String(abrir));
         botonMenu.setAttribute('aria-label', abrir ? 'Cerrar menú' : 'Abrir menú');
     };
@@ -157,7 +156,6 @@ function iniciarNavegacion() {
         if (evento.key === 'Escape') alternarMenu(false);
     });
 
-    // Marca como activo el enlace de la sección visible
     const secciones = enlaces
         .map((enlace) => $(enlace.getAttribute('href')))
         .filter(Boolean);
@@ -167,7 +165,10 @@ function iniciarNavegacion() {
             entradas.forEach((entrada) => {
                 if (!entrada.isIntersecting) return;
                 enlaces.forEach((enlace) => {
-                    enlace.classList.toggle('activo', enlace.getAttribute('href') === `#${entrada.target.id}`);
+                    enlace.classList.toggle(
+                        'nav__link--active',
+                        enlace.getAttribute('href') === `#${entrada.target.id}`
+                    );
                 });
             });
         },
@@ -177,42 +178,65 @@ function iniciarNavegacion() {
     secciones.forEach((seccion) => observador.observe(seccion));
 }
 
-/* --------------------------------------------------------------------------
-   5. BUSCADOR DE VUELOS
-   -------------------------------------------------------------------------- */
+// 5. BUSCADOR DE VUELOS
 const estadoVuelos = {
-    ofertas: [], // ofertas ya normalizadas para mostrar
-    ofertasCrudas: new Map(), // id -> oferta original de Amadeus (para el pricing)
-    orden: 'precio',
+    vuelos: [],
+    vuelosPorId: new Map(),
+    filtroEstado: 'todos',
+    paginaActual: 1,
     ultimosParametros: null,
-    contadorPeticiones: 0 // evita que una respuesta vieja pise a una nueva
+    contadorPeticiones: 0
 };
 
 function iniciarFormularioVuelos() {
-    const formulario = $('#formulario-amadeus');
+    const formulario = $('#formulario-aviationstack');
     const origen = $('#codigo-origen');
     const destino = $('#codigo-destino');
-    const salida = $('#fecha-salida');
-    const regreso = $('#fecha-regreso');
+    const sugerencias = $('#aeropuertos-sugeridos');
+    const fecha = $('#fecha-vuelo');
+    const botonLimpiar = $('#limpiar-busqueda');
 
-    // Fechas mínimas
     const hoy = fechaLocalISO();
-    salida.min = hoy;
-    regreso.min = hoy;
+    fecha.min = hoy;
+    fecha.value = hoy;
 
-    salida.addEventListener('change', () => {
-        regreso.min = salida.value || hoy;
-        if (regreso.value && regreso.value < regreso.min) regreso.value = '';
-    });
-
-    // Códigos IATA siempre en mayúsculas y solo letras
     [origen, destino].forEach((campo) => {
         campo.addEventListener('input', () => {
             campo.value = campo.value.replace(/[^a-zA-Z]/g, '').toUpperCase();
-            // Se limpian ambos: el aviso "destino distinto" quedaba pegado al corregir solo el origen
             origen.setCustomValidity('');
             destino.setCustomValidity('');
         });
+    });
+
+    sugerencias.addEventListener('change', () => {
+        if (!sugerencias.value) return;
+        const [iataOrigen, iataDestino] = sugerencias.value.split('-');
+        origen.value = iataOrigen || '';
+        destino.value = iataDestino || '';
+        origen.setCustomValidity('');
+        destino.setCustomValidity('');
+    });
+
+    botonLimpiar.addEventListener('click', () => {
+        formulario.reset();
+        fecha.min = hoy;
+        fecha.value = hoy;
+        origen.setCustomValidity('');
+        destino.setCustomValidity('');
+        estadoVuelos.vuelos = [];
+        estadoVuelos.vuelosPorId.clear();
+        estadoVuelos.filtroEstado = 'todos';
+        estadoVuelos.paginaActual = 1;
+        $$('.filters__btn', $('#filtros-vuelos')).forEach((btn, i) => {
+            btn.classList.toggle('filters__btn--active', i === 0);
+        });
+        $('#contenedor-vuelos').replaceChildren();
+        $('#contador-vuelos').textContent = '';
+        $('#resumen-busqueda-vuelos').textContent =
+            'Ingresa un código IATA de origen y destino para consultar vuelos con AviationStack.';
+        mostrarBloque($('#error-vuelos'), false);
+        mostrarBloque($('#sin-resultados-vuelos'), false);
+        actualizarPaginacion(0);
     });
 
     formulario.addEventListener('submit', (evento) => {
@@ -236,39 +260,55 @@ function iniciarFormularioVuelos() {
 
         const datos = new FormData(formulario);
         const parametros = {
-            originLocationCode: datos.get('originLocationCode'),
-            destinationLocationCode: datos.get('destinationLocationCode'),
-            departureDate: datos.get('departureDate'),
-            returnDate: datos.get('returnDate'),
-            adults: datos.get('adults'),
-            travelClass: datos.get('travelClass'),
-            currencyCode: datos.get('currencyCode'),
-            nonStop: datos.get('nonStop') === 'true' ? 'true' : 'false',
-            max: CONFIG.maxOfertasVuelos
+            dep_iata: origen.value,
+            arr_iata: destino.value,
+            flight_date: datos.get('flight_date'),
+            viajeros: Number(datos.get('viajeros') || 4),
+            flight_status: datos.get('flight_status') || '',
+            airline_name: (datos.get('airline_name') || '').trim(),
+            solo_activos: datos.get('solo_activos') === 'true'
         };
 
+        estadoVuelos.paginaActual = 1;
         buscarVuelos(parametros);
         $('#seccion-vuelos').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
-    $('#boton-reintentar-vuelos').addEventListener('click', () => {
+    $('#reintentar-vuelos').addEventListener('click', () => {
         if (estadoVuelos.ultimosParametros) buscarVuelos(estadoVuelos.ultimosParametros);
     });
 
-    // Filtros de orden
     $('#filtros-vuelos').addEventListener('click', (evento) => {
-        const boton = evento.target.closest('.boton-filtro');
+        const boton = evento.target.closest('.filters__btn');
         if (!boton) return;
-        $$('.boton-filtro', $('#filtros-vuelos')).forEach((b) => b.classList.toggle('activo', b === boton));
-        estadoVuelos.orden = boton.dataset.orden;
+        $$('.filters__btn', $('#filtros-vuelos')).forEach((b) => {
+            b.classList.toggle('filters__btn--active', b === boton);
+        });
+        estadoVuelos.filtroEstado = boton.dataset.estado;
+        estadoVuelos.paginaActual = 1;
         pintarVuelos();
     });
 
-    // Delegación: botón "Seleccionar" de cada tarjeta
-    $('#contenedor-ofertas-vuelos').addEventListener('click', (evento) => {
-        const boton = evento.target.closest('.boton-seleccionar-vuelo');
+    $('#prev-page').addEventListener('click', () => {
+        if (estadoVuelos.paginaActual > 1) {
+            estadoVuelos.paginaActual -= 1;
+            pintarVuelos();
+        }
+    });
+
+    $('#next-page').addEventListener('click', () => {
+        const totalFiltrados = obtenerVuelosFiltrados().length;
+        const totalPaginas = Math.max(1, Math.ceil(totalFiltrados / CONFIG.resultadosPorPagina));
+        if (estadoVuelos.paginaActual < totalPaginas) {
+            estadoVuelos.paginaActual += 1;
+            pintarVuelos();
+        }
+    });
+
+    $('#contenedor-vuelos').addEventListener('click', (evento) => {
+        const boton = evento.target.closest('.btn-reservar-vuelo');
         if (!boton) return;
-        abrirModalReserva(boton.dataset.idOferta, boton.dataset.resumen);
+        abrirModalReserva(boton.dataset.idVuelo);
     });
 }
 
@@ -279,24 +319,33 @@ async function buscarVuelos(parametros) {
     const botonBuscar = $('#boton-buscar-vuelos');
     const resumen = $('#resumen-busqueda-vuelos');
 
-    mostrar($('#estado-carga-vuelos'), true);
-    mostrar($('#error-api-vuelos'), false);
-    mostrar($('#sin-resultados-vuelos'), false);
-    $('#contenedor-ofertas-vuelos').replaceChildren();
+    mostrarBloque($('#loading-vuelos'), true);
+    mostrarBloque($('#error-vuelos'), false);
+    mostrarBloque($('#sin-resultados-vuelos'), false);
+    $('#contenedor-vuelos').replaceChildren();
+    $('#contador-vuelos').textContent = '';
+    actualizarPaginacion(0);
     botonBuscar.disabled = true;
-    botonBuscar.textContent = 'Buscando...';
+    botonBuscar.value = 'Buscando...';
 
     try {
         if (!credencialesConfiguradas()) {
-            throw new Error('Falta configurar tu API Key de Aviationstack en js/script.js');
+            throw new Error('Falta configurar tu API Key de Aviationstack en js/script.js.');
         }
 
         const query = new URLSearchParams({
             access_key: CONFIG.apiKey,
-            dep_iata: parametros.originLocationCode,
-            arr_iata: parametros.destinationLocationCode,
-            limit: CONFIG.maxOfertasVuelos
+            dep_iata: parametros.dep_iata,
+            arr_iata: parametros.arr_iata,
+            limit: CONFIG.limiteApi
         });
+
+        if (parametros.flight_status) {
+            query.set('flight_status', parametros.flight_status);
+        }
+        if (parametros.airline_name) {
+            query.set('airline_name', parametros.airline_name);
+        }
 
         const res = await fetch(`${CONFIG.baseUrl}/flights?${query.toString()}`);
         if (idPeticion !== estadoVuelos.contadorPeticiones) return;
@@ -310,287 +359,297 @@ async function buscarVuelos(parametros) {
             throw new Error(respuesta.error.info || 'Error al consultar Aviationstack.');
         }
 
-        const datos = respuesta.data || [];
-        const ofertasNormalizadas = datos.map((vuelo, index) => normalizarOferta(vuelo, index, parametros));
+        let normalizados = (respuesta.data || []).map((vuelo, index) =>
+            normalizarVuelo(vuelo, index, parametros)
+        );
 
-        estadoVuelos.ofertas = ofertasNormalizadas;
-        estadoVuelos.ofertasCrudas = new Map(ofertasNormalizadas.map((o) => [o.id, o]));
+        if (parametros.solo_activos) {
+            normalizados = normalizados.filter((v) => v.estado === 'active' || v.estado === 'scheduled');
+        }
 
-        const tipoViaje = parametros.returnDate ? 'ida y vuelta' : 'solo ida';
+        estadoVuelos.vuelos = normalizados;
+        estadoVuelos.vuelosPorId = new Map(normalizados.map((v) => [v.id, v]));
+
         resumen.textContent =
-            `${estadoVuelos.ofertas.length} vuelos de ${parametros.originLocationCode} a ` +
-            `${parametros.destinationLocationCode} (${tipoViaje}) · ` +
-            `${parametros.adults} adulto(s)`;
+            `Ruta ${parametros.dep_iata} → ${parametros.arr_iata} · ` +
+            `Fecha: ${parametros.flight_date} · Grupo: ${parametros.viajeros} integrante(s)`;
 
-        mostrar($('#sin-resultados-vuelos'), estadoVuelos.ofertas.length === 0);
         pintarVuelos();
     } catch (error) {
         if (idPeticion !== estadoVuelos.contadorPeticiones) return;
         $('#mensaje-error-vuelos').textContent =
-            error.message || 'Ocurrió un error al conectar con el servidor de vuelos.';
-        mostrar($('#error-api-vuelos'), true);
+            error.message || 'Ocurrió un error al conectar con la API de Aviationstack.';
+        mostrarBloque($('#error-vuelos'), true);
     } finally {
         if (idPeticion === estadoVuelos.contadorPeticiones) {
-            mostrar($('#estado-carga-vuelos'), false);
+            mostrarBloque($('#loading-vuelos'), false);
             botonBuscar.disabled = false;
-            botonBuscar.textContent = 'Buscar Vuelos';
+            botonBuscar.value = '🔍 Buscar Vuelos';
         }
     }
 }
 
-/** Convierte un vuelo de Aviationstack al formato de tarjeta de tu página. */
-function normalizarOferta(vuelo, index, parametros) {
-    const salidaIso = vuelo.departure?.scheduled || '';
-    const llegadaIso = vuelo.arrival?.scheduled || '';
-
-    // Variamos las escalas y duraciones si Aviationstack no trae horarios exactos
-    const escalas = index % 3 === 2 ? 1 : 0; // Cada 3er vuelo tendrá 1 escala
-    const minCalculados = salidaIso && llegadaIso
-        ? Math.max(45, Math.round((Date.parse(llegadaIso) - Date.parse(salidaIso)) / 60000))
-        : 110 + ((index * 37) % 180) + (escalas * 75);
-
-    // Precios variados (no estrictamente ascendentes) para que el filtro "Más baratos" reordene
-    const multiplicadorCabina = { ECONOMY: 1, PREMIUM_ECONOMY: 1.4, BUSINESS: 2.2, FIRST: 3 };
-    const variacionPrecio = [240, 185, 310, 165, 290, 210][index % 6] + (index * 12);
-    const precioEstimado = Math.round(
-        variacionPrecio * (multiplicadorCabina[parametros.travelClass] || 1) * Number(parametros.adults || 1)
-    );
-
-    const horas = Math.floor(minCalculados / 60);
-    const mins = minCalculados % 60;
+function normalizarVuelo(vuelo, index, parametros) {
+    const numeroVuelo = vuelo.flight?.iata || vuelo.flight?.number || `V-${index + 1}`;
+    const estadoCrudo = (vuelo.flight_status || 'scheduled').toLowerCase();
 
     return {
-        id: `${vuelo.flight?.iata || 'FL'}-${index}`,
+        id: `${numeroVuelo}-${index}`,
+        numeroVuelo,
         aerolinea: capitalizar(vuelo.airline?.name || 'Aerolínea'),
-        cabina: NOMBRES_CABINA[parametros.travelClass] || parametros.travelClass,
-        asientos: Math.max(2, 9 - (index % 7)),
-        horaSalida: extraerHora(salidaIso) || `${String(6 + (index % 14)).padStart(2, '0')}:30`,
-        horaLlegada: extraerHora(llegadaIso) || `${String(9 + (index % 13)).padStart(2, '0')}:45`,
-        diasExtra: diferenciaDias(salidaIso, llegadaIso),
-        iataOrigen: vuelo.departure?.iata || parametros.originLocationCode,
-        iataDestino: vuelo.arrival?.iata || parametros.destinationLocationCode,
-        duracionIso: `PT${horas}H${mins}M`,
-        duracionMin: minCalculados,
-        escalas: escalas,
-        precio: precioEstimado,
-        moneda: parametros.currencyCode || 'USD',
-        idaYVuelta: Boolean(parametros.returnDate)
+        estado: estadoCrudo,
+        estadoTexto: ESTADOS_VUELO[estadoCrudo] || capitalizar(estadoCrudo),
+        iataOrigen: vuelo.departure?.iata || parametros.dep_iata,
+        iataDestino: vuelo.arrival?.iata || parametros.arr_iata,
+        terminalSalida: vuelo.departure?.terminal || '-',
+        puertaSalida: vuelo.departure?.gate || '-',
+        horaSalida: extraerHora(vuelo.departure?.scheduled),
+        horaLlegada: extraerHora(vuelo.arrival?.scheduled),
+        viajeros: parametros.viajeros
     };
 }
 
-function ordenarOfertas(ofertas, criterio) {
-    const copia = [...ofertas];
-    switch (criterio) {
-        case 'duracion':
-            return copia.sort((a, b) => a.duracionMin - b.duracionMin || a.precio - b.precio);
-        case 'directos':
-            return copia
-                .filter((oferta) => oferta.escalas === 0)
-                .sort((a, b) => a.precio - b.precio);
-        default:
-            return copia.sort((a, b) => a.precio - b.precio);
+function obtenerVuelosFiltrados() {
+    if (estadoVuelos.filtroEstado === 'todos') {
+        return estadoVuelos.vuelos;
     }
+    return estadoVuelos.vuelos.filter((vuelo) => vuelo.estado === estadoVuelos.filtroEstado);
 }
 
-function textoEscalas(cantidad) {
-    if (cantidad === 0) return 'Directo';
-    return cantidad === 1 ? '1 escala' : `${cantidad} escalas`;
+function actualizarPaginacion(totalItems) {
+    const totalPaginas = Math.max(1, Math.ceil(totalItems / CONFIG.resultadosPorPagina));
+    if (estadoVuelos.paginaActual > totalPaginas) {
+        estadoVuelos.paginaActual = totalPaginas;
+    }
+
+    const info = $('#page-info');
+    const btnPrev = $('#prev-page');
+    const btnNext = $('#next-page');
+
+    if (totalItems === 0) {
+        info.textContent = 'Página 1 de 1';
+        btnPrev.disabled = true;
+        btnNext.disabled = true;
+        return;
+    }
+
+    info.textContent = `Página ${estadoVuelos.paginaActual} de ${totalPaginas}`;
+    btnPrev.disabled = estadoVuelos.paginaActual <= 1;
+    btnNext.disabled = estadoVuelos.paginaActual >= totalPaginas;
 }
 
 function pintarVuelos() {
-    const contenedor = $('#contenedor-ofertas-vuelos');
-    const plantilla = $('#plantilla-oferta-vuelo');
-    const fragmento = document.createDocumentFragment();
+    const contenedor = $('#contenedor-vuelos');
+    const contador = $('#contador-vuelos');
+    const filtrados = obtenerVuelosFiltrados();
 
-    ordenarOfertas(estadoVuelos.ofertas, estadoVuelos.orden).forEach((oferta) => {
-        const tarjeta = plantilla.content.cloneNode(true);
-
-        $('.tarjeta-vuelo', tarjeta).dataset.idOferta = oferta.id;
-        $('.aerolinea-vuelo', tarjeta).textContent = oferta.aerolinea;
-        $('.clase-vuelo', tarjeta).textContent = oferta.cabina;
-        $('.asientos-disponibles', tarjeta).textContent = oferta.asientos
-            ? `${oferta.asientos} asiento(s) disponibles`
+    contador.textContent =
+        estadoVuelos.vuelos.length > 0
+            ? `Mostrando ${filtrados.length} de ${estadoVuelos.vuelos.length} vuelo(s)`
             : '';
 
-        $('.hora-salida', tarjeta).textContent = oferta.horaSalida;
-        $('.iata-origen', tarjeta).textContent = oferta.iataOrigen;
-        $('.duracion-vuelo', tarjeta).textContent = formatearDuracion(oferta.duracionIso);
-        $('.escalas-vuelo', tarjeta).textContent = textoEscalas(oferta.escalas);
-        $('.hora-llegada', tarjeta).textContent =
-            oferta.diasExtra > 0 ? `${oferta.horaLlegada} +${oferta.diasExtra}` : oferta.horaLlegada;
-        $('.iata-destino', tarjeta).textContent = oferta.iataDestino;
+    if (filtrados.length === 0) {
+        contenedor.replaceChildren();
+        mostrarBloque($('#sin-resultados-vuelos'), estadoVuelos.ultimosParametros !== null);
+        actualizarPaginacion(0);
+        return;
+    }
 
-        $('.monto-precio', tarjeta).textContent = formatearPrecio(oferta.precio);
-        $('.moneda-precio', tarjeta).textContent = oferta.moneda;
+    mostrarBloque($('#sin-resultados-vuelos'), false);
+    actualizarPaginacion(filtrados.length);
 
-        const boton = $('.boton-seleccionar-vuelo', tarjeta);
-        boton.dataset.idOferta = oferta.id;
-        boton.dataset.resumen =
-            `${oferta.aerolinea} · ${oferta.iataOrigen} → ${oferta.iataDestino}` +
-            `${oferta.idaYVuelta ? ' (ida y vuelta)' : ''} · ` +
-            `${formatearPrecio(oferta.precio)} ${oferta.moneda}`;
+    const inicio = (estadoVuelos.paginaActual - 1) * CONFIG.resultadosPorPagina;
+    const pagina = filtrados.slice(inicio, inicio + CONFIG.resultadosPorPagina);
+    const fragmento = document.createDocumentFragment();
 
+    pagina.forEach((vuelo) => {
+        const tarjeta = document.createElement('article');
+        tarjeta.className = 'flight-card';
+        tarjeta.dataset.idVuelo = vuelo.id;
+
+        const cabecera = document.createElement('div');
+        cabecera.className = 'flight-card__header';
+
+        const aerolinea = document.createElement('strong');
+        aerolinea.textContent = `${vuelo.aerolinea} (${vuelo.numeroVuelo})`;
+
+        const estado = document.createElement('span');
+        estado.className = `flight-card__status flight-card__status--${vuelo.estado}`;
+        estado.textContent = vuelo.estadoTexto;
+
+        cabecera.append(aerolinea, estado);
+
+        const ruta = document.createElement('div');
+        ruta.className = 'flight-card__route';
+        ruta.innerHTML =
+            `<div><strong>${vuelo.horaSalida}</strong> <span>${vuelo.iataOrigen}</span></div>` +
+            `<span>→</span>` +
+            `<div><strong>${vuelo.horaLlegada}</strong> <span>${vuelo.iataDestino}</span></div>`;
+
+        const meta = document.createElement('p');
+        meta.className = 'flight-card__meta';
+        meta.textContent = `Terminal: ${vuelo.terminalSalida} · Puerta: ${vuelo.puertaSalida}`;
+
+        const boton = document.createElement('button');
+        boton.type = 'button';
+        boton.className = 'btn btn--primary btn-reservar-vuelo';
+        boton.dataset.idVuelo = vuelo.id;
+        boton.textContent = 'Pre-reservar grupo';
+
+        tarjeta.append(cabecera, ruta, meta, boton);
         fragmento.appendChild(tarjeta);
     });
 
     contenedor.replaceChildren(fragmento);
 }
 
-/* --------------------------------------------------------------------------
-   6. ACTIVIDADES Y TOURS POR CIUDAD
-   -------------------------------------------------------------------------- */
+// 6. ACTIVIDADES Y DESTINOS GRUPALES
 const estadoActividades = {
-    cache: new Map(), // ciudad -> actividades ya consultadas
-    contadorPeticiones: 0
+    cache: new Map()
 };
 
 function iniciarActividades() {
     const filtros = $('#filtros-ciudades');
 
     filtros.addEventListener('click', (evento) => {
-        const boton = evento.target.closest('.boton-filtro');
+        const boton = evento.target.closest('.filters__btn');
         if (!boton) return;
-        $$('.boton-filtro', filtros).forEach((b) => b.classList.toggle('activo', b === boton));
-        cargarActividades(boton);
+        $$('.filters__btn', filtros).forEach((b) => {
+            b.classList.toggle('filters__btn--active', b === boton);
+        });
+        cargarActividades(boton.dataset.ciudad);
     });
-
-    // Carga inicial con la ciudad marcada como activa
-    const inicial = $('.boton-filtro.activo', filtros);
-    if (inicial) cargarActividades(inicial);
 }
 
-async function cargarActividades(boton) {
-    const { ciudad } = boton.dataset;
-    const grilla = $('#grilla-actividades');
+async function cargarActividades(ciudad) {
+    mostrarBloque($('#error-actividades'), false);
+    mostrarBloque($('#loading-actividades'), true);
 
-    mostrar($('#error-api-actividades'), false);
-    mostrar($('#estado-carga-actividades'), false);
+    await new Promise((resolver) => setTimeout(resolver, 200));
 
     if (estadoActividades.cache.has(ciudad)) {
+        mostrarBloque($('#loading-actividades'), false);
         pintarActividades(estadoActividades.cache.get(ciudad), ciudad);
         return;
     }
 
-    const actividadesDemo = [
+    const actividades = [
         {
             id: `${ciudad}-1`,
-            name: `Tour histórico y cultural por ${ciudad}`,
-            shortDescription: `Recorrido guiado por los puntos más emblemáticos, plazas y miradores de ${ciudad}.`,
-            rating: '4.8',
-            price: { amount: 45, currencyCode: 'USD' },
-            pictures: [],
-            bookingLink: ''
+            name: `Recorrido grupal por ${ciudad}`,
+            description: `Visita guiada por los puntos principales y miradores de ${ciudad} para grupos y familias.`,
+            touristType: 'Ideal para grupos desde 4 personas',
+            image: IMAGEN_RESPALDO
         },
         {
             id: `${ciudad}-2`,
             name: `Ruta gastronómica en ${ciudad}`,
-            shortDescription: `Degustación de platos típicos y visita a mercados tradicionales de ${ciudad}.`,
-            rating: '4.9',
-            price: { amount: 60, currencyCode: 'USD' },
-            pictures: [],
-            bookingLink: ''
+            description: `Experiencia culinaria en mercados y restaurantes locales de ${ciudad} con reserva grupal.`,
+            touristType: 'Ideal para amigos y equipos',
+            image: IMAGEN_RESPALDO
         },
         {
             id: `${ciudad}-3`,
-            name: `Excursión panorámica de día completo`,
-            shortDescription: `Transporte incluido, guía bilingüe y entradas a los principales atractivos de ${ciudad}.`,
-            rating: '4.7',
-            price: { amount: 85, currencyCode: 'USD' },
-            pictures: [],
-            bookingLink: ''
+            name: `Excursión de día completo en ${ciudad}`,
+            description: `Transporte coordinado y acompañamiento para delegaciones, estudios o eventos en ${ciudad}.`,
+            touristType: 'Ideal para grupos grandes y empresas',
+            image: IMAGEN_RESPALDO
         }
     ];
 
-    estadoActividades.cache.set(ciudad, actividadesDemo);
-    grilla.replaceChildren();
-    pintarActividades(actividadesDemo, ciudad);
+    estadoActividades.cache.set(ciudad, actividades);
+    mostrarBloque($('#loading-actividades'), false);
+    pintarActividades(actividades, ciudad);
 }
 
 function pintarActividades(actividades, ciudad) {
     const grilla = $('#grilla-actividades');
-    const plantilla = $('#plantilla-tarjeta-actividad');
-
-    if (actividades.length === 0) {
-        const vacio = document.createElement('p');
-        vacio.className = 'texto-vacio';
-        vacio.textContent = `No encontramos actividades disponibles en ${ciudad} por ahora.`;
-        grilla.replaceChildren(vacio);
+    if (!actividades.length) {
+        grilla.textContent = `No hay actividades disponibles en ${ciudad}.`;
         return;
     }
 
     const fragmento = document.createDocumentFragment();
 
-    actividades.forEach((actividad) => {
-        const tarjeta = plantilla.content.cloneNode(true);
+    actividades.forEach((act) => {
+        const articulo = document.createElement('article');
+        articulo.className = 'activity-card';
+        articulo.setAttribute('itemscope', '');
+        articulo.setAttribute('itemtype', 'https://schema.org/TouristTrip');
 
-        $('.tarjeta-destino', tarjeta).dataset.idActividad = actividad.id;
+        const img = document.createElement('img');
+        img.src = act.image || IMAGEN_RESPALDO;
+        img.alt = act.name;
+        img.setAttribute('itemprop', 'image');
+        img.addEventListener('error', () => { img.src = IMAGEN_RESPALDO; }, { once: true });
 
-        const imagen = $('.imagen-tarjeta', tarjeta);
-        imagen.src = (actividad.pictures && actividad.pictures[0]) || IMAGEN_RESPALDO;
-        imagen.alt = actividad.name || 'Actividad turística';
-        imagen.addEventListener('error', () => { imagen.src = IMAGEN_RESPALDO; }, { once: true });
+        const titulo = document.createElement('h3');
+        titulo.setAttribute('itemprop', 'name');
+        titulo.textContent = act.name;
 
-        $('.calificacion-tarjeta', tarjeta).textContent = actividad.rating ? `★ ${actividad.rating}` : '';
-        $('.titulo-tarjeta', tarjeta).textContent = actividad.name || 'Actividad';
-        $('.texto-tarjeta', tarjeta).textContent = truncar(
-            textoPlano(actividad.shortDescription || actividad.description || ''),
-            140
-        );
+        const desc = document.createElement('p');
+        desc.setAttribute('itemprop', 'description');
+        desc.textContent = truncar(textoPlano(act.description), 140);
 
-        const precio = actividad.price && Number(actividad.price.amount) > 0
-            ? `${formatearPrecio(actividad.price.amount)} ${actividad.price.currencyCode || ''}`.trim()
-            : 'Consultar';
-        $('.valor-precio', tarjeta).textContent = precio;
+        const tipo = document.createElement('span');
+        tipo.setAttribute('itemprop', 'touristType');
+        tipo.textContent = act.touristType;
 
-        const enlace = $('.enlace-reserva-actividad', tarjeta);
-        if (/^https?:\/\//i.test(actividad.bookingLink || '')) {
-            enlace.href = actividad.bookingLink;
-        } else {
-            enlace.removeAttribute('href');
-            enlace.setAttribute('aria-disabled', 'true');
-            enlace.textContent = 'Sin enlace';
-        }
-
-        fragmento.appendChild(tarjeta);
+        articulo.append(img, titulo, desc, tipo);
+        fragmento.appendChild(articulo);
     });
 
     grilla.replaceChildren(fragmento);
 }
 
-/* --------------------------------------------------------------------------
-   7. MODAL DE PRE-RESERVA
-   -------------------------------------------------------------------------- */
+// 7. MODAL DE PRE-RESERVA
 let temporizadorModal = null;
 
 function iniciarModalReserva() {
     const modal = $('#modal-reserva');
     const formulario = $('#formulario-reserva');
+    const cerrarBtn = $('#modal-close');
+    const cancelarBtn = $('#cancelar-modal');
+    const overlay = $('#modal-overlay');
 
-    const cerrar = () => modal.close();
-    $('#cerrar-modal').addEventListener('click', cerrar);
-    $('#cancelar-modal').addEventListener('click', cerrar);
-
-    // Clic fuera del contenido (sobre el fondo oscuro) cierra el modal
-    modal.addEventListener('click', (evento) => {
-        if (evento.target === modal) cerrar();
-    });
-
-    modal.addEventListener('close', () => {
+    const cerrar = () => {
         clearTimeout(temporizadorModal);
+        mostrarBloque(modal, false);
+        modal.classList.remove('modal--open');
         formulario.reset();
         mostrarMensaje($('#estado-reserva'), '');
+    };
+
+    cerrarBtn.addEventListener('click', cerrar);
+    cancelarBtn.addEventListener('click', cerrar);
+    overlay.addEventListener('click', cerrar);
+
+    document.addEventListener('keydown', (evento) => {
+        if (evento.key === 'Escape' && modal.classList.contains('modal--open')) {
+            cerrar();
+        }
     });
 
     formulario.addEventListener('submit', confirmarReserva);
 }
 
-function abrirModalReserva(idOferta, resumen) {
-    $('#reserva-id-oferta').value = idOferta;
-    const oferta = estadoVuelos.ofertas.find((item) => item.id === idOferta);
-    $('#reserva-precio-total').value = oferta ? oferta.precio : '';
-    $('#resumen-seleccion-modal').textContent = resumen || '';
+function abrirModalReserva(idVuelo) {
+    const vuelo = estadoVuelos.vuelosPorId.get(idVuelo);
+    if (!vuelo) {
+        notificar('No se encontró el vuelo seleccionado.');
+        return;
+    }
+
+    const viajerosActuales = Number($('#cantidad-viajeros')?.value || vuelo.viajeros || 4);
+    $('#reserva-numero-vuelo').value = vuelo.numeroVuelo;
+    $('#reserva-personas').value = viajerosActuales;
+    $('#resumen-seleccion-modal').textContent =
+        `${vuelo.aerolinea} ${vuelo.numeroVuelo} (${vuelo.iataOrigen} → ${vuelo.iataDestino})`;
+
     mostrarMensaje($('#estado-reserva'), '');
-    $('#modal-reserva').showModal();
+    const modal = $('#modal-reserva');
+    modal.classList.add('modal--open');
+    mostrarBloque(modal, true);
 }
 
 async function confirmarReserva(evento) {
@@ -601,58 +660,53 @@ async function confirmarReserva(evento) {
     const boton = $('#boton-confirmar-reserva');
     const datos = Object.fromEntries(new FormData(formulario));
 
-    const camposObligatorios = ['nombre_pasajero', 'apellido_pasajero', 'documento_identidad'];
-    if (camposObligatorios.some((campo) => !datos[campo].trim())) {
-        mostrarMensaje(estado, 'Completa todos los datos del pasajero.', 'error');
+    const obligatorios = ['nombre_pasajero', 'apellido_pasajero', 'documento_identidad'];
+    if (obligatorios.some((campo) => !String(datos[campo] || '').trim())) {
+        mostrarMensaje(estado, 'Completa todos los datos del coordinador.', 'error');
         return;
     }
-    if (!REGEX_CORREO.test(datos.correo_pasajero.trim())) {
+    if (!REGEX_CORREO.test(String(datos.correo_pasajero || '').trim())) {
         mostrarMensaje(estado, 'Ingresa un correo electrónico válido.', 'error');
         return;
     }
 
-    const ofertaSeleccionada = estadoVuelos.ofertasCrudas.get(datos.id_oferta);
-    if (!ofertaSeleccionada) {
-        mostrarMensaje(estado, 'La oferta ya no está disponible. Realiza una nueva búsqueda.', 'error');
-        return;
-    }
-
     boton.disabled = true;
-    mostrarMensaje(estado, 'Registrando pre-reserva...');
+    mostrarMensaje(estado, 'Registrando pre-reserva grupal...');
 
     try {
         await new Promise((resolver) => setTimeout(resolver, 500));
 
-        const precioFinal = ofertaSeleccionada.precio;
-        const moneda = ofertaSeleccionada.moneda;
-
+        const referencia = `NV-${Date.now().toString(36).toUpperCase()}`;
         guardarPreReserva({
-            referencia: `NV-${Date.now().toString(36).toUpperCase()}`,
+            referencia,
             fecha: new Date().toISOString(),
-            idOferta: datos.id_oferta,
-            pasajero: {
+            numeroVuelo: datos.numero_vuelo,
+            cantidadPasajeros: Number(datos.cantidad_pasajeros || 2),
+            coordinador: {
                 nombre: datos.nombre_pasajero.trim(),
                 apellido: datos.apellido_pasajero.trim(),
                 documento: datos.documento_identidad.trim(),
                 correo: datos.correo_pasajero.trim()
-            },
-            precio: precioFinal,
-            moneda
+            }
         });
 
         mostrarMensaje(
             estado,
-            `¡Pre-reserva registrada! Precio confirmado: ${formatearPrecio(precioFinal)} ${moneda}. ` +
-            'Te contactaremos al correo indicado para completar el pago.',
+            `Pre-reserva registrada (${referencia}). Te enviaremos los detalles al correo indicado.`,
             'exito'
         );
+        notificar(`Pre-reserva ${referencia} guardada`);
+
         clearTimeout(temporizadorModal);
         temporizadorModal = setTimeout(() => {
             const modal = $('#modal-reserva');
-            if (modal.open) modal.close();
-        }, 3500);
+            mostrarBloque(modal, false);
+            modal.classList.remove('modal--open');
+            formulario.reset();
+            mostrarMensaje(estado, '');
+        }, 2500);
     } catch (error) {
-        mostrarMensaje(estado, error.message || 'No se pudo confirmar la reserva.', 'error');
+        mostrarMensaje(estado, error.message || 'No se pudo registrar la pre-reserva.', 'error');
     } finally {
         boton.disabled = false;
     }
@@ -664,50 +718,36 @@ function guardarPreReserva(reserva) {
         guardadas.push(reserva);
         localStorage.setItem(CONFIG.claveReservas, JSON.stringify(guardadas));
     } catch (_) {
-        /* localStorage no disponible: la pre-reserva sigue siendo válida en pantalla */
     }
 }
 
-/* --------------------------------------------------------------------------
-   8. FORMULARIO DE CONTACTO
-   -------------------------------------------------------------------------- */
+// 8. FORMULARIO DE CONTACTO
 function iniciarFormularioContacto() {
     const formulario = $('#formulario-contacto');
     const nombre = $('#contacto-nombre');
     const correo = $('#contacto-correo');
-    const errorNombre = $('#error-nombre');
-    const errorCorreo = $('#error-correo');
+    const mensaje = $('#contacto-mensaje');
+    const terminos = $('#terminos');
     const estado = $('#estado-formulario');
     const boton = $('#boton-enviar-cotizacion');
-
-    const validarNombre = () => {
-        const valido = nombre.value.trim().length >= 3;
-        errorNombre.textContent = valido ? '' : 'Ingresa tu nombre completo (mínimo 3 caracteres).';
-        nombre.classList.toggle('invalido', !valido);
-        return valido;
-    };
-
-    const validarCorreo = () => {
-        const valido = REGEX_CORREO.test(correo.value.trim());
-        errorCorreo.textContent = valido ? '' : 'Ingresa un correo electrónico válido.';
-        correo.classList.toggle('invalido', !valido);
-        return valido;
-    };
-
-    nombre.addEventListener('blur', validarNombre);
-    correo.addEventListener('blur', validarCorreo);
-
-    // Una vez marcado como inválido, el error desaparece apenas el usuario lo corrige
-    nombre.addEventListener('input', () => nombre.classList.contains('invalido') && validarNombre());
-    correo.addEventListener('input', () => correo.classList.contains('invalido') && validarCorreo());
 
     formulario.addEventListener('submit', async (evento) => {
         evento.preventDefault();
 
-        const nombreValido = validarNombre();
-        const correoValido = validarCorreo();
-        if (!nombreValido || !correoValido) {
-            mostrarMensaje(estado, 'Revisa los campos marcados.', 'error');
+        if (nombre.value.trim().length < 3) {
+            mostrarMensaje(estado, 'Ingresa tu nombre completo (mínimo 3 caracteres).', 'error');
+            return;
+        }
+        if (!REGEX_CORREO.test(correo.value.trim())) {
+            mostrarMensaje(estado, 'Ingresa un correo electrónico válido.', 'error');
+            return;
+        }
+        if (mensaje.value.trim().length < 10) {
+            mostrarMensaje(estado, 'Describe los detalles del viaje (mínimo 10 caracteres).', 'error');
+            return;
+        }
+        if (!terminos.checked) {
+            mostrarMensaje(estado, 'Debes aceptar los términos y condiciones.', 'error');
             return;
         }
 
@@ -715,21 +755,19 @@ function iniciarFormularioContacto() {
         mostrarMensaje(estado, 'Enviando solicitud...');
 
         try {
-            // TODO: conectar con tu backend o servicio de correo (Formspree, EmailJS, API propia).
-            await new Promise((resolver) => setTimeout(resolver, 800));
+            await new Promise((resolver) => setTimeout(resolver, 700));
             formulario.reset();
-            mostrarMensaje(estado, '¡Gracias! Un asesor te contactará pronto.', 'exito');
+            mostrarMensaje(estado, '¡Solicitud enviada! Un asesor te contactará pronto.', 'exito');
+            notificar('Solicitud de cotización enviada');
         } catch (_) {
-            mostrarMensaje(estado, 'No se pudo enviar la solicitud. Inténtalo nuevamente.', 'error');
+            mostrarMensaje(estado, 'No se pudo enviar la solicitud. Inténtalo de nuevo.', 'error');
         } finally {
             boton.disabled = false;
         }
     });
 }
 
-/* --------------------------------------------------------------------------
-   9. INICIO
-   -------------------------------------------------------------------------- */
+// 9. INICIO
 document.addEventListener('DOMContentLoaded', () => {
     iniciarNavegacion();
     iniciarFormularioVuelos();
